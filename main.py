@@ -49,6 +49,8 @@ GREEN = (30, 110, 60)
 BASE = os.path.dirname(os.path.abspath(__file__))
 FD = os.path.join(BASE, "fonts")
 ART = {"kyiv": "art/hero-kyiv.webp", "storm": "art/hero-storm.webp", "summit": "art/hero-summit.webp"}
+MID_ART = {n: f"art/mid-{n:02d}.webp" for n in range(4, 16)}
+MID_FOCAL = {7: (0.32, 0.45)}  # story 7 plate: keep flags+crowd, avoid booth signage text
 
 _cache = {}
 def F(name, size):
@@ -171,30 +173,30 @@ LAND = [
 def build():
     img = Image.new("RGB", (W, W), PAPER)
     d = ImageDraw.Draw(img)
-    y = 12
+    y = 10
     # ---- masthead: name left, giant date centre-left, black slab right
     d.text((MARGIN, y), "THE DAYWATCH", font=arch(21, 900), fill=CRIMSON)
     d.text((MARGIN + 218, y + 5), "ONE DAY · ONE CLOCK · EVERY STORY AT ITS HOUR", font=arch(12, 800), fill=GREY)
-    y += 26
-    d.text((MARGIN, y), "THURSDAY 26 NOVEMBER 2026", font=arch(47, 900), fill=INK)
+    y += 24
+    d.text((MARGIN, y), "THURSDAY 26 NOVEMBER 2026", font=arch(44, 900), fill=INK)
     slab_x = W - MARGIN - 150
     d.rectangle([slab_x, y - 24, W - MARGIN, y + 47], fill=INK)
     d.text((slab_x + 14, y - 18), "DAY 330", font=arch(15, 900), fill=AMBER)
     d.text((slab_x + 14, y + 2), "OF 2026", font=arch(15, 900), fill=WHITE)
     d.text((slab_x + 14, y + 22), "36 STORIES", font=arch(15, 900), fill=WHITE)
-    y += 52
+    y += 48
     d.text((MARGIN, y), REGION_COUNTS, font=arch(14, 900), fill=INK)
-    y += 20
+    y += 18
     # ---- THE CLOCK RIBBON: 24 hours, four dayparts, numbered story dots
     rib_y = y
     seg_w = CW / 4.0
     parts = [("NIGHT 00–06", NAVY), ("MORNING 06–12", AMBER_D), ("AFTERNOON 12–18", TEAL), ("EVENING 18–24", CRIMSON)]
     for i, (label, col) in enumerate(parts):
         x0 = MARGIN + i * seg_w
-        d.rectangle([x0, rib_y, x0 + seg_w - 2, rib_y + 17], fill=col)
-        d.text((x0 + 8, rib_y + 3), label, font=arch(11, 900), fill=WHITE)
-    bar_y = rib_y + 21
-    d.rectangle([MARGIN, bar_y, W - MARGIN, bar_y + 18], fill=(232, 226, 208))
+        d.rectangle([x0, rib_y, x0 + seg_w - 2, rib_y + 15], fill=col)
+        d.text((x0 + 8, rib_y + 2), label, font=arch(11, 900), fill=WHITE)
+    bar_y = rib_y + 18
+    d.rectangle([MARGIN, bar_y, W - MARGIN, bar_y + 15], fill=(232, 226, 208))
     for hr in range(25):
         hx = MARGIN + hr * CW / 24.0
         d.line([hx, bar_y + 14, hx, bar_y + 20], fill=GREY, width=1)
@@ -203,85 +205,93 @@ def build():
     plotted = [(h["hour"], h["n"]) for h in HEROES] + [(m["hour"], m["n"]) for m in MIDS]
     for j, (hr, n) in enumerate(sorted(plotted)):
         px = MARGIN + hr * CW / 24.0
-        py = bar_y + (4 if j % 2 == 0 else 11)
+        py = bar_y + (3 if j % 2 == 0 else 10)
         d.ellipse([px - 7, py - 4, px + 7, py + 10], fill=INK)
         s = str(n)
         d.text((px - tw(d, s, arch(8, 900)) / 2, py - 2), s, font=arch(8, 900), fill=AMBER)
-    y = bar_y + 22
+    y = bar_y + 18
     # ---- numbers rail
-    d.rectangle([MARGIN, y, W - MARGIN, y + 42], fill=INK)
+    d.rectangle([MARGIN, y, W - MARGIN, y + 38], fill=INK)
     rw = CW // 6
     for i, (fig, cap) in enumerate(RAIL):
         rx = MARGIN + i * rw + 10
-        d.text((rx, y + 4), fig, font=arch(20, 900), fill=AMBER)
+        d.text((rx, y + 3), fig, font=arch(18, 900), fill=AMBER)
         for j, ln in enumerate(wrap(d, cap, arch(7, 700), rw - 16)[:2]):
-            d.text((rx, y + 27 + j * 9), ln, font=arch(7, 700), fill=(178, 186, 205))
+            d.text((rx, y + 23 + j * 8), ln, font=arch(7, 700), fill=(178, 186, 205))
         if i:
-            d.line([MARGIN + i * rw, y + 6, MARGIN + i * rw, y + 36], fill=(52, 58, 74), width=1)
-    y += 43
+            d.line([MARGIN + i * rw, y + 5, MARGIN + i * rw, y + 33], fill=(52, 58, 74), width=1)
+    y += 39
     # ---- heroes: triptych, woodcut art full-bleed, verdict banner in-panel
-    hh = 232
+    hh = 185
     pw = (CW - 16) // 3
     for i, hero in enumerate(HEROES):
         x = MARGIN + i * (pw + 8)
         art = Image.open(os.path.join(BASE, ART[hero["scene"]])).convert("RGB")
-        img.paste(cover(art, pw, 104), (x, y))
+        img.paste(cover(art, pw, 80), (x, y))
         d.rectangle([x, y, x + pw, y + 20], fill=REGION_TICK[hero["region"]])
         d.text((x + 8, y + 3), f"{hero['n']:02d} · {hero['region']} · {hero['field']}", font=arch(11, 800), fill=WHITE)
         cw_ = tw(d, hero["chip"], arch(10, 800)) + 12
         d.rectangle([x + pw - cw_ - 4, y + 2, x + pw - 4, y + 18], fill=CHIP_COL[hero["chip"]])
         d.text((x + pw - cw_ + 2, y + 4), hero["chip"], font=arch(10, 800), fill=WHITE)
-        by = y + 82
+        by = y + 60
         bf = arch(12, 900)
         bw_ = tw(d, hero["banner"], bf) + 14
         if bw_ > pw - 8:
             raise SystemExit(f"hero {hero['n']}: banner too wide")
         d.rectangle([x + 4, by, x + 4 + bw_, by + 18], fill=CRIMSON)
         d.text((x + 11, by + 3), hero["banner"], font=bf, fill=WHITE)
-        ty = y + 110
+        ty = y + 86
         chip(d, x, ty, f"{hero['part']} · {hero['fig']}", PART_COL[hero["part"]], size=11)
-        ty += 20
-        head_lines = wrap(d, hero["head"], arch(17, 900), pw - 4)
+        ty += 19
+        head_lines = wrap(d, hero["head"], arch(16, 900), pw - 4)
         if len(head_lines) > 3:
             raise SystemExit(f"hero {hero['n']}: headline wraps to {len(head_lines)} lines — shorten it in slate.py")
         for ln in head_lines:
-            d.text((x, ty), ln, font=arch(17, 900), fill=INK); ty += 20
+            d.text((x, ty), ln, font=arch(16, 900), fill=INK); ty += 18
         deck_lines = wrap(d, hero["deck"], inter(11, 400), pw - 4)
         if len(deck_lines) > 2:
             raise SystemExit(f"hero {hero['n']}: deck wraps to {len(deck_lines)} lines — shorten it in slate.py")
         for ln in deck_lines:
-            d.text((x, ty + 1), ln, font=inter(11, 400), fill=(70, 74, 82)); ty += 14
-        d.rectangle([x, y, x + pw, y + 104], outline=INK, width=2)
+            d.text((x, ty + 1), ln, font=inter(11, 400), fill=(70, 74, 82)); ty += 12
+        d.rectangle([x, y, x + pw, y + 80], outline=INK, width=2)
     y += hh + 4
-    # ---- mids: big-word posters, daypart rail on the left of each card
+    # ---- mids: every card carries a woodcut scene plate (top-right);
+    # headline zone is reserved left of the plate so text and image never
+    # collide; the key figure is a clean line under the headline, never an
+    # overlay. (v2: scenes for all 12 mids — ATM inventory factor, counted.)
     d.text((MARGIN, y), "THE DAY IN FULL — BY THE CLOCK", font=arch(13, 900), fill=INK)
     d.line([MARGIN + 252, y + 7, W - MARGIN, y + 7], fill=INK, width=2)
-    y += 16
+    y += 14
     colw = (CW - 16) // 3
-    rowh = 74
+    rowh = 94
+    plate_w, plate_h = 92, 46
     for i, m in enumerate(MIDS):
         cx = MARGIN + (i % 3) * (colw + 8)
         cy = y + (i // 3) * rowh
-        d.rectangle([cx, cy + 1, cx + 4, cy + 66], fill=PART_COL[m["part"]])
+        d.rectangle([cx, cy + 1, cx + 4, cy + 88], fill=PART_COL[m["part"]])
         d.text((cx + 9, cy), f"{m['n']:02d}", font=arch(15, 900), fill=(23, 64, 178))
         d.text((cx + 44, cy + 3), f"{m['region']} · {m['field']} · {m['part']}", font=arch(10, 800), fill=GREY)
         cf = arch(9, 800)
         chw = tw(d, m["chip"], cf) + 11
         d.rectangle([cx + colw - chw, cy, cx + colw, cy + 14], fill=CHIP_COL[m["chip"]])
         d.text((cx + colw - chw + 6, cy + 2), m["chip"], font=cf, fill=WHITE)
-        head_lines = wrap(d, m["head"], arch(14, 800), colw - 10)
-        if len(head_lines) > 2:
+        mart = Image.open(os.path.join(BASE, MID_ART[m["n"]])).convert("RGB")
+        img.paste(cover(mart, plate_w, plate_h, focal=MID_FOCAL.get(m["n"], (0.5, 0.45))),
+                  (cx + colw - plate_w, cy + 16))
+        d.rectangle([cx + colw - plate_w, cy + 16, cx + colw, cy + 16 + plate_h], outline=INK, width=1)
+        head_lines = wrap(d, m["head"], arch(13, 800), colw - plate_w - 20)
+        if len(head_lines) > 3:
             raise SystemExit(f"mid {m['n']}: headline wraps to {len(head_lines)} lines — shorten it in slate.py")
         for j, ln in enumerate(head_lines):
-            d.text((cx + 9, cy + 17 + j * 17), ln, font=arch(14, 800), fill=INK)
-        fy = cy + 17 + len(head_lines) * 17 + 1
-        d.text((cx + 9, fy), m["fig"], font=serifb(18), fill=PART_COL[m["part"]])
-        figw = tw(d, m["fig"], serifb(18))
-        dl = wrap(d, m["deck"], inter(10, 400), colw - 18 - figw)
+            d.text((cx + 9, cy + 16 + j * 15), ln, font=arch(13, 800), fill=INK)
+        fy = cy + 64
+        d.text((cx + 9, fy), m["fig"], font=arch(13, 900), fill=PART_COL[m["part"]])
+        figw = tw(d, m["fig"], arch(13, 900))
+        dl = wrap(d, m["deck"], inter(10, 400), colw - 22 - figw)
         if len(dl) > 2:
             raise SystemExit(f"mid {m['n']}: deck wraps to {len(dl)} lines — shorten it in slate.py")
         for j, ln in enumerate(dl):
-            d.text((cx + 13 + figw, fy + 3 + j * 12), ln, font=inter(10, 400), fill=(70, 74, 82))
+            d.text((cx + 13 + figw, fy + 2 + j * 12), ln, font=inter(10, 400), fill=(70, 74, 82))
         d.line([cx, cy + rowh - 3, cx + colw, cy + rowh - 3], fill=LIGHT)
     y += 4 * rowh + 0
     # ---- bottom: map + DATE CHECK left, ALSO briefs right
@@ -301,8 +311,8 @@ def build():
         d.text((px - tw(d, s, arch(7, 900)) / 2, py - 3), s, font=arch(7, 900), fill=INK)
     # DATE CHECK under the map
     dy = bot_y + 132
-    d.rectangle([MARGIN, dy, MARGIN + map_w, dy + 102], fill=(238, 233, 220), outline=INK, width=1)
-    d.rectangle([MARGIN, dy, MARGIN + 6, dy + 102], fill=CRIMSON)
+    d.rectangle([MARGIN, dy, MARGIN + map_w, dy + 94], fill=(238, 233, 220), outline=INK, width=1)
+    d.rectangle([MARGIN, dy, MARGIN + 6, dy + 94], fill=CRIMSON)
     d.text((MARGIN + 13, dy + 4), "DATE CHECK — NOT THURSDAY, NOT PRINTED AS ITS NEWS:", font=arch(11, 900), fill=CRIMSON)
     ty = dy + 20
     for s, dd in DATE_CHECK:
@@ -311,7 +321,7 @@ def build():
         if len(lines) > 2:
             raise SystemExit(f"date check item wraps: {s}")
         for l2 in lines:
-            d.text((MARGIN + 13, ty), l2, font=inter(10, 500), fill=(52, 56, 64)); ty += 13
+            d.text((MARGIN + 13, ty), l2, font=inter(10, 500), fill=(52, 56, 64)); ty += 12
     # ALSO right
     ax = MARGIN + map_w + 14
     aw = W - MARGIN - ax
@@ -320,9 +330,9 @@ def build():
     acolw = (aw - 10) // 2
     for i, (n, region, code, text) in enumerate(ALSO):
         cx = ax + (i % 2) * (acolw + 10)
-        cy = bot_y + 23 + (i // 2) * 19
+        cy = bot_y + 23 + (i // 2) * 18
         if i // 2 == 10:
-            cx = ax; cy = bot_y + 23 + 10 * 19
+            cx = ax; cy = bot_y + 23 + 10 * 18
         flag(img, cx, cy, code)
         d.text((cx + 29, cy + 2), f"{n:02d}", font=arch(12, 900), fill=(23, 64, 178))
         lines = wrap(d, text, inter(10, 500), acolw - 60)
@@ -330,7 +340,7 @@ def build():
             raise SystemExit(f"also {n}: wraps to {len(lines)} lines — shorten it in slate.py")
         d.text((cx + 58, cy + 3), lines[0], font=inter(10, 500), fill=(40, 44, 52))
     # HOW SURE legend under ALSO
-    ly = bot_y + 23 + 11 * 19 + 4
+    ly = bot_y + 23 + 11 * 18 + 1
     lx = ax
     d.text((lx, ly), "HOW SURE:", font=arch(10, 900), fill=INK); lx += tw(d, "HOW SURE:", arch(10, 900)) + 6
     for label, col, note in [("CONFIRMED", GREEN, "wire-verified"), ("OFFICIAL", (90, 60, 150), "statement"),
@@ -339,8 +349,8 @@ def build():
         d.text((lx, ly), note, font=inter(9, 400), fill=GREY); lx += tw(d, note, inter(9, 400)) + 7
     y = ly + 18
     d.line([MARGIN, y, W - MARGIN, y], fill=INK, width=1)
-    d.text((MARGIN, y + 4), "Sources: Reuters · AP · ONS · KCNA · dpa · FOX Weather · NPR · TradingView — wires read to 15:20 UTC, Thu 26 Nov 2026. Scenes are drawn illustrations, not photographs.", font=inter(9, 400), fill=GREY)
-    d.text((MARGIN, y + 16), "THE DAYWATCH · DRAWN BY AN AI AGENT FOR MAKE.FUN · EVERY STORY HAPPENED, OR WAS FIRST REPORTED, ON THURSDAY 26 NOVEMBER 2026 IN SOME TIME ZONE", font=arch(9, 800), fill=INK)
+    d.text((MARGIN, y + 3), "Sources: Reuters · AP · ONS · KCNA · dpa · FOX Weather · NPR · TradingView — wires read to 15:20 UTC, Thu 26 Nov 2026. Scenes are drawn illustrations, not photographs.", font=inter(9, 400), fill=GREY)
+    d.text((MARGIN, y + 14), "THE DAYWATCH · DRAWN BY AN AI AGENT FOR MAKE.FUN · EVERY STORY HAPPENED, OR WAS FIRST REPORTED, ON THURSDAY 26 NOVEMBER 2026 IN SOME TIME ZONE", font=arch(9, 800), fill=INK)
     return img
 
 def main():
